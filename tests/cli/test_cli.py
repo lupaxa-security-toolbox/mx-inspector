@@ -59,10 +59,7 @@ def test_json_format(capsys) -> None:  # type: ignore[no-untyped-def]
 
     with (
         patch("lupaxa.mx_inspector.cli.lookup_dmarc", return_value={"p": "reject"}),
-        patch(
-            "lupaxa.mx_inspector.cli.lookup_mx",
-            return_value=[MxHost(priority=10, exchange="mail.example.com")],
-        ),
+        patch("lupaxa.mx_inspector.cli.lookup_mx", return_value=[MxHost(priority=10, exchange="mail.example.com")]),
         patch("lupaxa.mx_inspector.cli.lookup_spf", return_value=["v=spf1 -all"]),
     ):
         code = main(["example.com", "--format", "json"])
@@ -90,14 +87,7 @@ def test_probe_flag_includes_fingerprint(capsys) -> None:  # type: ignore[no-unt
     from lupaxa.mx_inspector.probe import SmtpProbe
 
     host = MxHost(priority=10, exchange="mail.example.com")
-    probe = SmtpProbe(
-        host="mail.example.com",
-        port=25,
-        banner="220 mail.example.com ESMTP Postfix",
-        software="Postfix",
-        capabilities=("STARTTLS",),
-        error=None,
-    )
+    probe = SmtpProbe(host="mail.example.com", port=25, banner="220 mail.example.com ESMTP Postfix", software="Postfix", capabilities=("STARTTLS",), error=None)
     with (
         patch("lupaxa.mx_inspector.cli.lookup_dmarc", return_value={"p": "none"}),
         patch("lupaxa.mx_inspector.cli.lookup_mx", return_value=[host]),
@@ -156,10 +146,7 @@ def test_port_must_be_valid() -> None:
 
 def test_lookup_error_is_nonzero(capsys) -> None:  # type: ignore[no-untyped-def]
     with (
-        patch(
-            "lupaxa.mx_inspector.cli.lookup_dmarc",
-            side_effect=DmarcLookupError("No DMARC TXT record found for _dmarc.example.com"),
-        ),
+        patch("lupaxa.mx_inspector.cli.lookup_dmarc", side_effect=DmarcLookupError("No DMARC TXT record found for _dmarc.example.com")),
         patch("lupaxa.mx_inspector.cli.lookup_mx", return_value=[]),
         patch("lupaxa.mx_inspector.cli.lookup_spf", return_value=[]),
     ):

@@ -7,29 +7,16 @@ from unittest.mock import MagicMock, patch
 import dns.resolver
 import pytest
 
-from lupaxa.mx_inspector.dmarc import (
-    expand_policy,
-    format_dmarc_table,
-    lookup_dmarc,
-    parse_dmarc_record,
-    remove_prefix,
-)
+from lupaxa.mx_inspector.dmarc import expand_policy, format_dmarc_table, lookup_dmarc, parse_dmarc_record, remove_prefix
 from lupaxa.mx_inspector.exceptions import DmarcLookupError
 from lupaxa.mx_inspector.mx import MxHost
 from lupaxa.mx_inspector.probe import SmtpProbe
 
-SAMPLE_RECORD = (
-    "v=DMARC1; p=reject; sp=quarantine; rua=mailto:dmarc@example.com,"
-    "mailto:other@example.com; ruf=mailto:forensic@example.com; ri=86400; "
-    "pct=100; adkim=r; aspf=s; fo=1"
-)
+SAMPLE_RECORD = "v=DMARC1; p=reject; sp=quarantine; rua=mailto:dmarc@example.com,mailto:other@example.com; ruf=mailto:forensic@example.com; ri=86400; pct=100; adkim=r; aspf=s; fo=1"
 
 
 def test_remove_prefix_strips_mailto_and_spaces_lists() -> None:
-    assert (
-        remove_prefix("mailto:a@example.com,mailto:b@example.com", "mailto:")
-        == "a@example.com, b@example.com"
-    )
+    assert remove_prefix("mailto:a@example.com,mailto:b@example.com", "mailto:") == "a@example.com, b@example.com"
 
 
 def test_parse_dmarc_record() -> None:
@@ -67,23 +54,14 @@ def test_lookup_dmarc_uses_resolve() -> None:
 
 
 def test_lookup_dmarc_nxdomain() -> None:
-    with (
-        patch(
-            "lupaxa.mx_inspector.dmarc.dns.resolver.resolve",
-            side_effect=dns.resolver.NXDOMAIN(),
-        ),
-        pytest.raises(DmarcLookupError, match="does not exist"),
-    ):
+    with patch("lupaxa.mx_inspector.dmarc.dns.resolver.resolve", side_effect=dns.resolver.NXDOMAIN()), pytest.raises(DmarcLookupError, match="does not exist"):
         lookup_dmarc("missing.example")
 
 
 def test_lookup_dmarc_no_dmarc_txt() -> None:
     rdata = MagicMock()
     rdata.strings = [b"hello"]
-    with (
-        patch("lupaxa.mx_inspector.dmarc.dns.resolver.resolve", return_value=[rdata]),
-        pytest.raises(DmarcLookupError, match="No DMARC TXT record"),
-    ):
+    with patch("lupaxa.mx_inspector.dmarc.dns.resolver.resolve", return_value=[rdata]), pytest.raises(DmarcLookupError, match="No DMARC TXT record"):
         lookup_dmarc("example.com")
 
 
@@ -105,10 +83,7 @@ def test_format_dmarc_table_keeps_missing_known_fields() -> None:
 
 
 def test_format_dmarc_table_decodes_alignment_and_failure_options() -> None:
-    table = format_dmarc_table(
-        "example.com",
-        {"p": "reject", "adkim": "r", "aspf": "s", "fo": "1:d"},
-    )
+    table = format_dmarc_table("example.com", {"p": "reject", "adkim": "r", "aspf": "s", "fo": "1:d"})
     assert "relaxed (r)" in table
     assert "strict (s)" in table
     assert "any mechanism fails" in table
@@ -141,18 +116,8 @@ def test_format_dmarc_table_lists_mx_servers() -> None:
 def test_format_dmarc_table_lists_spf_and_posture() -> None:
     from lupaxa.mx_inspector.score import score_posture
 
-    posture = score_posture(
-        {"p": "reject"},
-        mx_hosts=[MxHost(priority=10, exchange="mail.example.com")],
-        spf_records=["v=spf1 -all"],
-    )
-    table = format_dmarc_table(
-        "example.com",
-        {"p": "reject"},
-        mx_hosts=[MxHost(priority=10, exchange="mail.example.com")],
-        spf_records=["v=spf1 -all"],
-        posture=posture,
-    )
+    posture = score_posture({"p": "reject"}, mx_hosts=[MxHost(priority=10, exchange="mail.example.com")], spf_records=["v=spf1 -all"])
+    table = format_dmarc_table("example.com", {"p": "reject"}, mx_hosts=[MxHost(priority=10, exchange="mail.example.com")], spf_records=["v=spf1 -all"], posture=posture)
     assert "MX servers" in table
     assert table.index("MX servers") < table.index("SPF")
     assert table.index("SPF") < table.index("DMARC policy")
@@ -171,13 +136,7 @@ def test_format_dmarc_table_colors_names_values_and_score() -> None:
 
     from lupaxa.mx_inspector.score import PostureScore
 
-    table = format_dmarc_table(
-        "example.com",
-        {"p": "none"},
-        mx_hosts=[],
-        posture=PostureScore(value=12, grade="open", reasons=("No SPF record",)),
-        color=True,
-    )
+    table = format_dmarc_table("example.com", {"p": "none"}, mx_hosts=[], posture=PostureScore(value=12, grade="open", reasons=("No SPF record",)), color=True)
     assert f"{Fore.cyan}Results for:{Style.reset}" in table
     assert f"{Style.bold}{Fore.white}example.com{Style.reset}" in table
     assert f"{Fore.cyan}MX servers{Style.reset}" in table
@@ -188,10 +147,7 @@ def test_format_dmarc_table_colors_names_values_and_score() -> None:
 
 
 def test_format_dmarc_table_splits_comma_separated_addresses() -> None:
-    table = format_dmarc_table(
-        "example.com",
-        {"rua": "dmarc@example.com, other@example.com"},
-    )
+    table = format_dmarc_table("example.com", {"rua": "dmarc@example.com, other@example.com"})
     assert "dmarc@example.com" in table
     assert "other@example.com" in table
     assert "dmarc@example.com, other@example.com" not in table
@@ -204,11 +160,7 @@ def test_format_dmarc_table_marks_missing_mx_servers() -> None:
 
 
 def test_format_dmarc_table_blank_exchange_is_missing() -> None:
-    table = format_dmarc_table(
-        "example.com",
-        {"p": "none"},
-        mx_hosts=[MxHost(priority=0, exchange="")],
-    )
+    table = format_dmarc_table("example.com", {"p": "none"}, mx_hosts=[MxHost(priority=0, exchange="")])
     assert "Priority: 0" not in table
     assert "missing" in table
 
@@ -218,16 +170,7 @@ def test_format_dmarc_table_lists_smtp_probe() -> None:
         "example.com",
         {"p": "none"},
         mx_hosts=[MxHost(priority=10, exchange="mail.example.com")],
-        smtp_probes=[
-            SmtpProbe(
-                host="mail.example.com",
-                port=25,
-                banner="220 mail.example.com ESMTP Postfix",
-                software="Postfix",
-                capabilities=("STARTTLS", "PIPELINING"),
-                error=None,
-            )
-        ],
+        smtp_probes=[SmtpProbe(host="mail.example.com", port=25, banner="220 mail.example.com ESMTP Postfix", software="Postfix", capabilities=("STARTTLS", "PIPELINING"), error=None)],
     )
     assert "Mail software (mail.example.com)" in table
     assert "Postfix" in table
@@ -236,11 +179,6 @@ def test_format_dmarc_table_lists_smtp_probe() -> None:
 
 
 def test_format_dmarc_table_marks_missing_probe() -> None:
-    table = format_dmarc_table(
-        "example.com",
-        {"p": "none"},
-        mx_hosts=[],
-        smtp_probes=[],
-    )
+    table = format_dmarc_table("example.com", {"p": "none"}, mx_hosts=[], smtp_probes=[])
     assert "Mail software" in table
     assert "SMTP banner" in table

@@ -141,9 +141,7 @@ print(policy["p"], score.value, score.grade)
 for host in hosts:
     print(host.priority, host.exchange)
 
-tags = parse_dmarc_record(
-    "v=DMARC1; p=none; rua=mailto:dmarc@example.com"
-)
+tags = parse_dmarc_record("v=DMARC1; p=none; rua=mailto:dmarc@example.com")
 print(tags["rua"])
 ```
 

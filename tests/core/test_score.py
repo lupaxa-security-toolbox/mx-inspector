@@ -63,11 +63,7 @@ def test_score_plus_all_is_a_penalty() -> None:
 
 
 def test_score_aspf_ignored_without_spf() -> None:
-    result = score_posture(
-        {"p": "reject", "aspf": "s"},
-        mx_hosts=[],
-        spf_records=[],
-    )
+    result = score_posture({"p": "reject", "aspf": "s"}, mx_hosts=[], spf_records=[])
     assert any("no SPF" in reason for reason in result.reasons)
 
 

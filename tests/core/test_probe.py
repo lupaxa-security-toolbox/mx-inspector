@@ -48,10 +48,7 @@ def test_probe_smtp_quit_failure_keeps_result(caplog) -> None:  # type: ignore[n
         b"250-mail.example.com\r\n250 STARTTLS\r\n",
     ]
     sock.sendall.side_effect = [None, OSError("broken pipe")]
-    with (
-        patch("lupaxa.mx_inspector.probe.socket.create_connection", return_value=sock),
-        caplog.at_level(logging.DEBUG, logger="lupaxa.mx_inspector.probe"),
-    ):
+    with patch("lupaxa.mx_inspector.probe.socket.create_connection", return_value=sock), caplog.at_level(logging.DEBUG, logger="lupaxa.mx_inspector.probe"):
         result = probe_smtp("mail.example.com", timeout=1)
     assert result.software == "Postfix"
     assert result.error is None
@@ -60,10 +57,7 @@ def test_probe_smtp_quit_failure_keeps_result(caplog) -> None:  # type: ignore[n
 
 
 def test_probe_smtp_records_connect_error() -> None:
-    with patch(
-        "lupaxa.mx_inspector.probe.socket.create_connection",
-        side_effect=OSError("timed out"),
-    ):
+    with patch("lupaxa.mx_inspector.probe.socket.create_connection", side_effect=OSError("timed out")):
         result = probe_smtp("mail.example.com", timeout=1)
     assert result.software is None
     assert result.banner is None

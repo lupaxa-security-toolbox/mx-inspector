@@ -7,13 +7,7 @@ import io
 import pytest
 from colored import Fore, Style
 
-from lupaxa.mx_inspector.style import (
-    color_name,
-    color_score,
-    color_title,
-    color_value,
-    use_color,
-)
+from lupaxa.mx_inspector.style import color_name, color_score, color_title, color_value, use_color
 
 
 def test_color_name_is_cyan() -> None:
@@ -43,12 +37,6 @@ def test_use_color_respects_no_color(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_color_score_follows_grade() -> None:
     assert color_score("12 (open)", "open") == f"{Fore.red}12 (open){Style.reset}"
-    assert color_score("30 (monitoring)", "monitoring") == (
-        f"{Fore.dark_orange}30 (monitoring){Style.reset}"
-    )
-    assert color_score("60 (enforcing)", "enforcing") == (
-        f"{Fore.yellow}60 (enforcing){Style.reset}"
-    )
-    assert color_score("90 (locked down)", "locked down") == (
-        f"{Fore.green}90 (locked down){Style.reset}"
-    )
+    assert color_score("30 (monitoring)", "monitoring") == (f"{Fore.dark_orange}30 (monitoring){Style.reset}")
+    assert color_score("60 (enforcing)", "enforcing") == (f"{Fore.yellow}60 (enforcing){Style.reset}")
+    assert color_score("90 (locked down)", "locked down") == (f"{Fore.green}90 (locked down){Style.reset}")

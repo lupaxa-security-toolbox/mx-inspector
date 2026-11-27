@@ -44,11 +44,7 @@ def score_payload(score: PostureScore) -> dict[str, object]:
     }
 
 
-def score_posture(
-    dmarc_policy: dict[str, str],
-    mx_hosts: Sequence[MxHost] | None = None,
-    spf_records: Sequence[str] | None = None,
-) -> PostureScore:
+def score_posture(dmarc_policy: dict[str, str], mx_hosts: Sequence[MxHost] | None = None, spf_records: Sequence[str] | None = None) -> PostureScore:
     """Score published DMARC + SPF against spoofing of this domain name.
 
     This is not a phishing-safety rating. Lookalike domains and user

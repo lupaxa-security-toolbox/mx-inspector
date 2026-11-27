@@ -24,10 +24,7 @@ def test_lookup_spf_empty_domain() -> None:
 
 
 def test_lookup_spf_no_answer_is_empty() -> None:
-    with patch(
-        "lupaxa.mx_inspector.spf.dns.resolver.resolve",
-        side_effect=dns.resolver.NoAnswer(),
-    ):
+    with patch("lupaxa.mx_inspector.spf.dns.resolver.resolve", side_effect=dns.resolver.NoAnswer()):
         assert lookup_spf("example.com") == []
 
 

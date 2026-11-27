@@ -115,11 +115,7 @@ def _try_quit(sock: socket.socket, host: str) -> None:
         _LOG.debug("SMTP QUIT failed for %s: %s", host, exc)
 
 
-def probe_smtp(
-    host: str,
-    port: int = DEFAULT_PORT,
-    timeout: float = DEFAULT_TIMEOUT,
-) -> SmtpProbe:
+def probe_smtp(host: str, port: int = DEFAULT_PORT, timeout: float = DEFAULT_TIMEOUT) -> SmtpProbe:
     """Connect to ``host:port``, read the 220 banner, and send ``EHLO``.
 
     The session only greets the server and quits. It does not authenticate
@@ -133,33 +129,15 @@ def probe_smtp(
         sock.sendall(f"EHLO {_EHLO_NAME}\r\n".encode("ascii"))
         ehlo = _recv_reply(sock)
         _try_quit(sock, host)
-        return SmtpProbe(
-            host=host,
-            port=port,
-            banner=banner or None,
-            software=fingerprint_banner(banner) if banner else None,
-            capabilities=_ehlo_capabilities(ehlo),
-            error=None,
-        )
+        return SmtpProbe(host=host, port=port, banner=banner or None, software=fingerprint_banner(banner) if banner else None, capabilities=_ehlo_capabilities(ehlo), error=None)
     except OSError as exc:
-        return SmtpProbe(
-            host=host,
-            port=port,
-            banner=None,
-            software=None,
-            capabilities=(),
-            error=str(exc) or exc.__class__.__name__,
-        )
+        return SmtpProbe(host=host, port=port, banner=None, software=None, capabilities=(), error=str(exc) or exc.__class__.__name__)
     finally:
         if sock is not None:
             sock.close()
 
 
-def probe_mx_hosts(
-    hosts: Sequence[MxHost],
-    port: int = DEFAULT_PORT,
-    timeout: float = DEFAULT_TIMEOUT,
-) -> list[SmtpProbe]:
+def probe_mx_hosts(hosts: Sequence[MxHost], port: int = DEFAULT_PORT, timeout: float = DEFAULT_TIMEOUT) -> list[SmtpProbe]:
     """Probe each MX host. An empty host list yields an empty result."""
     return [probe_smtp(host.exchange, port=port, timeout=timeout) for host in hosts]
 

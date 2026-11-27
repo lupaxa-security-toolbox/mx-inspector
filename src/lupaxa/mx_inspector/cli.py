@@ -32,48 +32,13 @@ def _tcp_port(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``mx-inspector`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description=(
-            "Look up a domain's MX hosts, SPF, and DMARC policy from public DNS. "
-            "Optional --probe greets each MX over SMTP to fingerprint mail software."
-        ),
-    )
-    parser.add_argument(
-        "domains",
-        nargs="+",
-        help="Domain name(s) to inspect (for example example.com)",
-    )
-    parser.add_argument(
-        "--format",
-        "-f",
-        choices=("table", "json"),
-        default="table",
-        help="Stdout format (default: table)",
-    )
-    parser.add_argument(
-        "--probe",
-        action="store_true",
-        help="Connect to each MX, read the banner, and send EHLO",
-    )
-    parser.add_argument(
-        "--port",
-        type=_tcp_port,
-        default=DEFAULT_PORT,
-        metavar="PORT",
-        help=f"SMTP probe TCP port (default: {DEFAULT_PORT})",
-    )
-    parser.add_argument(
-        "--timeout",
-        type=_positive_timeout,
-        default=DEFAULT_TIMEOUT,
-        metavar="SECONDS",
-        help=f"SMTP probe timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
-    parser.add_argument(
-        "--no-color",
-        action="store_true",
-        help="Disable colour in table output",
-    )
+    parser = argparse.ArgumentParser(description=("Look up a domain's MX hosts, SPF, and DMARC policy from public DNS. Optional --probe greets each MX over SMTP to fingerprint mail software."))
+    parser.add_argument("domains", nargs="+", help="Domain name(s) to inspect (for example example.com)")
+    parser.add_argument("--format", "-f", choices=("table", "json"), default="table", help="Stdout format (default: table)")
+    parser.add_argument("--probe", action="store_true", help="Connect to each MX, read the banner, and send EHLO")
+    parser.add_argument("--port", type=_tcp_port, default=DEFAULT_PORT, metavar="PORT", help=f"SMTP probe TCP port (default: {DEFAULT_PORT})")
+    parser.add_argument("--timeout", type=_positive_timeout, default=DEFAULT_TIMEOUT, metavar="SECONDS", help=f"SMTP probe timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
+    parser.add_argument("--no-color", action="store_true", help="Disable colour in table output")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
@@ -128,19 +93,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.format != "json":
                 print(spf_error, file=sys.stderr)
 
-        posture = score_posture(
-            policy or {},
-            mx_hosts=mx_hosts,
-            spf_records=spf_records,
-        )
+        posture = score_posture(policy or {}, mx_hosts=mx_hosts, spf_records=spf_records)
 
         probes: list[SmtpProbe] | None = None
         if args.probe:
-            probes = probe_mx_hosts(
-                mx_hosts,
-                port=args.port,
-                timeout=args.timeout,
-            )
+            probes = probe_mx_hosts(mx_hosts, port=args.port, timeout=args.timeout)
 
         if args.format == "json":
             row: dict[str, object] = {
@@ -157,17 +114,7 @@ def main(argv: list[str] | None = None) -> int:
                 row["probe"] = probe_payload(probes)
             results.append(row)
         else:
-            print(
-                format_dmarc_table(
-                    domain,
-                    policy or {},
-                    mx_hosts=mx_hosts,
-                    smtp_probes=probes,
-                    spf_records=spf_records,
-                    posture=posture,
-                    color=not args.no_color and use_color(sys.stdout),
-                )
-            )
+            print(format_dmarc_table(domain, policy or {}, mx_hosts=mx_hosts, smtp_probes=probes, spf_records=spf_records, posture=posture, color=not args.no_color and use_color(sys.stdout)))
 
     if args.format == "json":
         print(json.dumps(results, indent=2))

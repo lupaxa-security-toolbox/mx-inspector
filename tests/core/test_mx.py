@@ -53,19 +53,10 @@ def test_lookup_mx_skips_blank_exchanges() -> None:
 
 
 def test_lookup_mx_no_answer_is_empty() -> None:
-    with patch(
-        "lupaxa.mx_inspector.mx.dns.resolver.resolve",
-        side_effect=dns.resolver.NoAnswer(),
-    ):
+    with patch("lupaxa.mx_inspector.mx.dns.resolver.resolve", side_effect=dns.resolver.NoAnswer()):
         assert lookup_mx("example.com") == []
 
 
 def test_lookup_mx_nxdomain() -> None:
-    with (
-        patch(
-            "lupaxa.mx_inspector.mx.dns.resolver.resolve",
-            side_effect=dns.resolver.NXDOMAIN(),
-        ),
-        pytest.raises(MxLookupError, match="does not exist"),
-    ):
+    with patch("lupaxa.mx_inspector.mx.dns.resolver.resolve", side_effect=dns.resolver.NXDOMAIN()), pytest.raises(MxLookupError, match="does not exist"):
         lookup_mx("missing.example")
